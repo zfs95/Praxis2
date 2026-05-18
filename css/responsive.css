@@ -126,6 +126,10 @@
         border: 1px solid #fff;
     }
 
+    .custom_bg {
+        display: none;
+    }
+
     .navbar-nav.ml-auto {
         display: block;
     }
@@ -192,6 +196,10 @@
     .navbar-toggler {
         background-color: #fff;
         border: 1px solid #fff;
+    }
+
+    .custom_bg {
+        display: none;
     }
 
     .navbar-nav.ml-auto {
