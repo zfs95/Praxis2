@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administrare – Anunț Vacanță</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f0f4f8; font-family: 'Segoe UI', system-ui, sans-serif; padding: 40px 16px; }
+        .card { max-width: 600px; margin: 0 auto; border-radius: 16px; border: none; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+        .card-body { padding: 40px; }
+        .logo { font-size: 22px; font-weight: 700; color: #0cb7d6; }
+        .subtitle { color: #888; font-size: 14px; }
+        .status-box { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 10px; margin-bottom: 16px; }
+        .status-box.active   { background: #fff8e1; border: 1px solid #ffc107; color: #664d03; }
+        .status-box.inactive { background: #e8f5e9; border: 1px solid #a5d6a7; color: #1b5e20; }
+        .dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+        .dot.active   { background: #ffc107; }
+        .dot.inactive { background: #43a047; }
+        .info-box { background: #fafafa; border: 1px solid #eee; border-radius: 8px; padding: 12px 16px; font-size: 14px; line-height: 1.8; margin-bottom: 16px; }
+        .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #aaa; margin-bottom: 14px; }
+        .form-label { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 5px; }
+        .opt { font-size: 11px; color: #bbb; font-weight: 400; margin-left: 3px; }
+        .form-control { border: 1.5px solid #e0e0e0; border-radius: 8px; font-size: 14px; }
+        .form-control:focus { border-color: #0cb7d6; box-shadow: 0 0 0 3px rgba(12,183,214,0.12); }
+        .btn-save { background: #0cb7d6; border: none; color: #fff; padding: 13px; border-radius: 8px; font-size: 15px; font-weight: 600; width: 100%; }
+        .btn-save:hover { background: #0aa5c0; color: #fff; }
+        .btn-deactivate { background: #fff; border: 1.5px solid #dc3545; color: #dc3545; padding: 11px; border-radius: 8px; font-size: 14px; font-weight: 600; width: 100%; margin-bottom: 24px; }
+        .btn-deactivate:hover { background: #dc3545; color: #fff; }
+        .feedback { display: none; padding: 11px 15px; border-radius: 8px; font-size: 14px; margin-top: 12px; }
+        .feedback.ok  { background: #e8f5e9; border: 1px solid #a5d6a7; color: #1b5e20; }
+        .feedback.err { background: #ffebee; border: 1px solid #ef9a9a; color: #b71c1c; }
+        .time-row { display: flex; gap: 12px; }
+        .time-row > div { flex: 1; }
+        @media (max-width: 480px) { .card-body { padding: 24px 18px; } }
+    </style>
+</head>
+<body>
+<div class="card">
+<div class="card-body">
+
+    <div class="text-center mb-4 pb-3 border-bottom">
+        <div class="logo">Hausarzt Paul Nica</div>
+        <div class="subtitle">Administrare – Anunț Vacanță</div>
+    </div>
+
+    <!-- ── AUTENTIFICARE ─────────────────────────────── -->
+    <div id="login_gate">
+        <p class="text-center text-muted mb-4">Introduceți datele de autentificare.</p>
+        <div class="mb-3">
+            <label class="form-label">Email</label>
+            <input type="email" id="login_email" class="form-control" placeholder="adresa@email.com" autocomplete="email">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Parolă</label>
+            <input type="password" id="login_password" class="form-control" placeholder="Parolă" autocomplete="current-password">
+        </div>
+        <button class="btn-save" onclick="doLogin()">Autentificare</button>
+        <div id="login_error" class="feedback err">Email sau parolă incorectă. Încercați din nou.</div>
+    </div>
+
+    <!-- ── PANOU ADMINISTRARE ─────────────────────────── -->
+    <div id="admin_panel" style="display:none;">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="section-label mb-0">Status curent</div>
+            <button onclick="doLogout()" style="background:none;border:none;color:#aaa;font-size:13px;cursor:pointer;">Deconectare</button>
+        </div>
+
+        <div id="status_box" class="status-box inactive">
+            <div id="status_dot" class="dot inactive"></div>
+            <span id="status_text">Niciun anunț activ – cabinet deschis</span>
+        </div>
+
+        <div id="info_box" class="info-box" style="display:none;"></div>
+
+        <div id="deactivate_section" style="display:none;">
+            <button class="btn-deactivate" onclick="deactivate()">🗑️ Dezactivează anunțul</button>
+        </div>
+
+        <hr class="my-4">
+
+        <div class="section-label">Configurare anunț</div>
+
+        <div class="row mb-3">
+            <div class="col-sm-6 mb-3 mb-sm-0">
+                <label class="form-label">De la data <span style="color:#dc3545">*</span></label>
+                <input type="date" id="start_date" class="form-control">
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label">Până la data <span style="color:#dc3545">*</span></label>
+                <input type="date" id="end_date" class="form-control">
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Ore <span class="opt">(opțional – ex: pentru testare)</span></label>
+            <div class="time-row">
+                <div>
+                    <input type="time" id="start_time" class="form-control" placeholder="De la (ex: 08:01)">
+                    <div style="font-size:11px;color:#aaa;margin-top:3px;">De la ora</div>
+                </div>
+                <div>
+                    <input type="time" id="end_time" class="form-control" placeholder="Până la (ex: 12:05)">
+                    <div style="font-size:11px;color:#aaa;margin-top:3px;">Până la ora</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Înlocuitor: Nume <span class="opt">(opțional)</span></label>
+            <input type="text" id="vert_name" class="form-control" placeholder="ex: Dr. Max Mustermann">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Înlocuitor: Adresă <span class="opt">(opțional)</span></label>
+            <input type="text" id="vert_address" class="form-control" placeholder="ex: Musterstraße 1, 12345 Musterstadt">
+        </div>
+        <div class="mb-4">
+            <label class="form-label">Înlocuitor: Telefon <span class="opt">(opțional)</span></label>
+            <input type="tel" id="vert_phone" class="form-control" placeholder="ex: 04961 12345">
+        </div>
+
+        <button class="btn-save" onclick="save()">✅ Activează / Salvează anunțul</button>
+
+        <div id="save_ok"   class="feedback ok">✅ Salvat! Anunțul apare acum pe site.</div>
+        <div id="save_err"  class="feedback err">❌ Eroare la salvare. Verificați conexiunea și încercați din nou.</div>
+        <div id="deact_ok"  class="feedback ok">✅ Anunț dezactivat. Site-ul afișează din nou normal.</div>
+
+    </div>
+</div>
+</div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// ─────────────────────────────────────────────────────────────────
+// Replace these values with yours from Firebase Console →
+// Project Settings → General → Your apps → Web app
+// ─────────────────────────────────────────────────────────────────
+const firebaseConfig = {
+    apiKey:      "AIzaSyBRJqjscsDnhegctYtC7o1uYQU77x2ZqcE",
+    authDomain:  "hausarzt-paul-nica.firebaseapp.com",
+    databaseURL: "https://hausarzt-paul-nica-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId:   "hausarzt-paul-nica"
+};
+// ─────────────────────────────────────────────────────────────────
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db   = firebase.database();
+const REF  = db.ref('vacation');
+
+// Auto-restore session if still logged in
+auth.onAuthStateChanged(user => {
+    if (user) {
+        document.getElementById('login_gate').style.display  = 'none';
+        document.getElementById('admin_panel').style.display = 'block';
+        loadStatus();
+    }
+});
+
+// Allow Enter on login fields
+['login_email','login_password'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+        if (e.key === 'Enter') doLogin();
+    });
+});
+
+async function doLogin() {
+    const email    = document.getElementById('login_email').value.trim();
+    const password = document.getElementById('login_password').value;
+    document.getElementById('login_error').style.display = 'none';
+    try {
+        await auth.signInWithEmailAndPassword(email, password);
+        // onAuthStateChanged handles the rest
+    } catch (e) {
+        document.getElementById('login_error').style.display = 'block';
+    }
+}
+
+function doLogout() {
+    auth.signOut().then(() => {
+        document.getElementById('admin_panel').style.display = 'none';
+        document.getElementById('login_gate').style.display  = 'block';
+        document.getElementById('login_password').value = '';
+    });
+}
+
+async function loadStatus() {
+    const snap = await REF.get();
+    const data = snap.val();
+    const isActive = data && data.active === true;
+
+    const box  = document.getElementById('status_box');
+    const dot  = document.getElementById('status_dot');
+    const text = document.getElementById('status_text');
+    const info = document.getElementById('info_box');
+    const deact = document.getElementById('deactivate_section');
+
+    if (isActive) {
+        box.className  = 'status-box active';
+        dot.className  = 'dot active';
+        let label = `Anunț activ: ${fmtDate(data.startDate)}`;
+        if (data.startTime) label += ` ${data.startTime}`;
+        label += ` – ${fmtDate(data.endDate)}`;
+        if (data.endTime) label += ` ${data.endTime}`;
+        text.textContent = label;
+
+        let html = '';
+        if (data.name)    html += `<div><strong>Înlocuitor:</strong> ${esc(data.name)}</div>`;
+        if (data.address) html += `<div><strong>Adresă:</strong> ${esc(data.address)}</div>`;
+        if (data.phone)   html += `<div><strong>Telefon:</strong> ${esc(data.phone)}</div>`;
+        if (!html)        html  = '<em style="color:#aaa">Nicio informație despre înlocuitor.</em>';
+        info.innerHTML = html;
+        info.style.display  = 'block';
+        deact.style.display = 'block';
+
+        // Pre-fill form
+        document.getElementById('start_date').value  = data.startDate  || '';
+        document.getElementById('end_date').value    = data.endDate    || '';
+        document.getElementById('start_time').value  = data.startTime  || '';
+        document.getElementById('end_time').value    = data.endTime    || '';
+        document.getElementById('vert_name').value   = data.name       || '';
+        document.getElementById('vert_address').value = data.address   || '';
+        document.getElementById('vert_phone').value  = data.phone      || '';
+    } else {
+        box.className  = 'status-box inactive';
+        dot.className  = 'dot inactive';
+        text.textContent = 'Niciun anunț activ – cabinet deschis';
+        info.style.display  = 'none';
+        deact.style.display = 'none';
+    }
+}
+
+async function save() {
+    const startDate = document.getElementById('start_date').value;
+    const endDate   = document.getElementById('end_date').value;
+    if (!startDate || !endDate) { alert('Selectați data de început și de sfârșit.'); return; }
+    if (endDate < startDate)    { alert('Data de sfârșit trebuie să fie după data de început.'); return; }
+
+    const data = {
+        active:    true,
+        startDate, endDate,
+        startTime: document.getElementById('start_time').value   || null,
+        endTime:   document.getElementById('end_time').value     || null,
+        name:      document.getElementById('vert_name').value.trim()    || null,
+        address:   document.getElementById('vert_address').value.trim() || null,
+        phone:     document.getElementById('vert_phone').value.trim()   || null
+    };
+    // Remove null fields
+    Object.keys(data).forEach(k => data[k] === null && delete data[k]);
+
+    try {
+        await REF.set(data);
+        showFeedback('save_ok');
+        loadStatus();
+    } catch (e) {
+        showFeedback('save_err');
+    }
+}
+
+async function deactivate() {
+    if (!confirm('Dezactivați anunțul de vacanță?\nAnunțul va dispărea imediat de pe site.')) return;
+    try {
+        await REF.set({ active: false });
+        ['start_date','end_date','start_time','end_time','vert_name','vert_address','vert_phone']
+            .forEach(id => document.getElementById(id).value = '');
+        showFeedback('deact_ok');
+        loadStatus();
+    } catch (e) {
+        showFeedback('save_err');
+    }
+}
+
+function showFeedback(id) {
+    ['save_ok','save_err','deact_ok'].forEach(i => document.getElementById(i).style.display = 'none');
+    const el = document.getElementById(id);
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 5000);
+}
+
+function fmtDate(d) {
+    if (!d) return '?';
+    return new Intl.DateTimeFormat('ro-RO', { day:'numeric', month:'long', year:'numeric' }).format(new Date(d + 'T00:00:00'));
+}
+
+function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
